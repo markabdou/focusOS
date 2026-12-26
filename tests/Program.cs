@@ -63,11 +63,14 @@ try
         store.Apply(new("check", second, Done: true));
         store.Apply(new("delete", tasks[0].Id));
         Check(store.Tasks().Single().Done, "complete and delete independently");
+        Check(store.Placement == new WidgetPlacement(), "widget starts locked at top right");
+        store.Placement = new(true, 82, 60);
         store.ShowWidget = false;
         await api.StopAsync();
     }
     using (var store = new ModeStore(dir.FullName))
     {
+        Check(store.Placement == new WidgetPlacement(true, 82, 60), "drag and position persist");
         Check(!store.ShowWidget && store.Tasks().Single().Text == "Mark's notes ✓" && store.Tasks()[0].Done, "checklist and preferences survive restart");
         Check(store.Get(id)?.Name == "School", "SQLite data survives restart");
         await using var api = Api.Create(store, key, new PreviewLauncher());
