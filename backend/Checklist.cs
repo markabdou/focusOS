@@ -2,6 +2,7 @@ using System.Text.Json;
 
 namespace FocusOS;
 
+public record WidgetPlacement(bool Drag = false, int Right = 0, int Top = 0);
 public record Todo(Guid Id, string Text, bool Done);
 public record Change(string Op, Guid? Id = null, string? Text = null, bool? Done = null);
 
@@ -25,6 +26,24 @@ public sealed partial class ModeStore
         get { lock (gate) return ReadValue("widget") != "0"; }
         set { lock (gate) Exec($"INSERT OR REPLACE INTO preferences VALUES ('widget','{(value ? 1 : 0)}')"); Notify(); }
     }
+    public WidgetPlacement Placement
+    {
+        get
+        {
+            lock (gate)
+            {
+                var hex = ReadValue("placement");
+                return hex == null ? new() : JsonSerializer.Deserialize<WidgetPlacement>(Convert.FromHexString(hex)) ?? new();
+            }
+        }
+        set
+        {
+            var data = Convert.ToHexString(JsonSerializer.SerializeToUtf8Bytes(value));
+            lock (gate) Exec($"INSERT OR REPLACE INTO preferences VALUES ('placement','{data}')");
+            Notify();
+        }
+    }
+
     public List<Todo> Tasks()
     {
         lock (gate)
