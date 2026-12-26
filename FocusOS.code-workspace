@@ -1,0 +1,21 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "extensions": {
+    "recommendations": [
+      "ms-dotnettools.csharp",
+      "ms-dotnettools.csdevkit"
+    ]
+  },
+  "settings": {
+    "dotnet.defaultSolution": "FocusOS.sln",
+    "files.exclude": {
+      "**/bin": true,
+      "**/obj": true,
+      "frontend/node_modules": true
+    }
+  }
+}
