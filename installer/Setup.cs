@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Special = System.Environment.SpecialFolder;
 
 [assembly: AssemblyTitle("FocusOS Setup")]
-[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.5.4.0")]
 sealed class Setup : Form
 {
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\FocusOS";
@@ -47,9 +47,7 @@ sealed class Setup : Form
                 {
                     Directory.CreateDirectory(dir);
                     if (File.Exists(dest)) File.Delete(dest);
-                    using (var input = entry.Open())
-                    using (var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                        input.CopyTo(output);
+                    entry.ExtractToFile(dest);
                 }
                 else if (File.Exists(dest)) File.Delete(dest);
             }
@@ -66,7 +64,7 @@ sealed class Setup : Form
         {
             key.SetValue("DisplayName", "FocusOS");
             key.SetValue("Publisher", "FocusOS");
-            key.SetValue("DisplayVersion", "0.5.0");
+            key.SetValue("DisplayVersion", "0.5.4");
             key.SetValue("InstallLocation", Root);
             key.SetValue("DisplayIcon", Exe + ",0");
             key.SetValue("UninstallString", Quote(Manager) + " /uninstall");
@@ -105,7 +103,7 @@ sealed class Setup : Form
                 throw new IOException("Install the Windows x64 .NET 10 Desktop and ASP.NET Core runtimes, then run setup again. Your existing .NET 10 SDK also includes these runtimes.");
         }
     }
-    readonly Color accent = Color.FromArgb(235, 240, 247);
+    readonly Color lime = Color.FromArgb(235, 240, 247);
     CheckBox AddOption(string caption, int top, bool selected)
     {
         var option = new CheckBox { Text = caption, Left = 34, Top = top, Width = 433, Height = 30, Checked = selected, Cursor = Cursors.Hand };
@@ -114,17 +112,17 @@ sealed class Setup : Form
     Setup()
     {
         Text = "FocusOS Setup"; Icon = Icon.ExtractAssociatedIcon(Me);
-        Font = new Font("Segoe UI", 11); BackColor = Color.FromArgb(18, 21, 25); ForeColor = Color.White;
+        Font = new Font("Segoe UI", 11); BackColor = Color.FromArgb(19, 22, 26); ForeColor = Color.White;
         StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(492, 386);
-        Controls.Add(new Label { Text = "FocusOS", Left = 30, Top = 22, Width = 400, Height = 54, ForeColor = accent, Font = new Font("Segoe UI", 27, FontStyle.Bold) });
+        Controls.Add(new Label { Text = "FocusOS", Left = 30, Top = 22, Width = 400, Height = 54, ForeColor = lime, Font = new Font("Segoe UI", 27, FontStyle.Bold) });
         Controls.Add(new Label { Text = "Install for your Windows account", Left = 34, Top = 84, AutoSize = true });
         Controls.Add(new Label { Text = Root, Left = 34, Top = 112, Width = 425, Height = 48, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9) });
         var desktop = AddOption("Create desktop shortcut", 160, true);
         var boot = AddOption("Start FocusOS when I sign in", 196, Links.Startup);
         var launch = AddOption("Open FocusOS after installation", 232, true);
-        var button = new Button { Text = "Install FocusOS", Left = 34, Top = 302, Width = 422, Height = 49, FlatStyle = FlatStyle.Flat, BackColor = accent, ForeColor = BackColor, Cursor = Cursors.Hand };
+        var button = new Button { Text = "Install FocusOS", Left = 34, Top = 302, Width = 422, Height = 49, FlatStyle = FlatStyle.Flat, BackColor = lime, ForeColor = BackColor, Cursor = Cursors.Hand };
         Controls.Add(button); AcceptButton = button;
         button.Click += delegate
         {
