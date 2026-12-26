@@ -1,4 +1,4 @@
-# FocusOS 0.4.2
+# FocusOS 0.5.0
 
 Create a local Windows workspace mode, add applications and HTTPS websites, then start them together. The UI uses React and TypeScript in a WebView2 window. The C# backend starts with the desktop app, binds to an ephemeral loopback port and stores modes in Windows SQLite.
 
@@ -6,7 +6,7 @@ Create a local Windows workspace mode, add applications and HTTPS websites, then
 
 Run FocusOS-Setup.exe for a per-user installation. Setup adds a Start menu entry, offers a desktop shortcut and leaves automatic startup optional. The installer includes the built React UI. It requires WebView2 and the .NET 10 Desktop and ASP.NET Core runtimes. The existing .NET SDK used for the source version includes those runtimes.
 
-Use Desktop widget to show the translucent top-right control. The widget hides when another app takes focus and returns when you click the desktop. Click the round logo to expand Modes or Checklist. Closing the dashboard keeps FocusOS in the system tray even with the widget disabled. Click the tray icon to reopen the dashboard or right-click and choose Quit FocusOS to exit. With Start with Windows enabled, the app starts at sign-in and shows only the widget if enabled. Tasks and widget visibility share the existing local SQLite database. Use the dashboard to edit, reorder or remove tasks.
+Use Desktop widget to show the translucent top-right control. The widget hides when another app takes focus and returns when you click the desktop. The widget starts flush with the top-right of the primary desktop work area. Enable Drag widget to move it by its logo. Turn dragging off to lock the saved position, or use Reset position to return to the corner. Click the round logo to expand Modes or Checklist. Closing the dashboard keeps FocusOS in the system tray even with the widget disabled. Click the tray icon to reopen the dashboard or right-click and choose Quit FocusOS to exit. With Start with Windows enabled, the app starts at sign-in and shows only the widget if enabled. Tasks and widget visibility share the existing local SQLite database. Use the dashboard to edit, reorder or remove tasks.
 
 Application checks Windows AppsFolder packages (including ChatGPT), Start menu shortcuts and registered app paths against the curated list in backend/AppIcons.cs. The picker shows nine top matches with icons. Hover for names. Packaged launches resolve the installed app ID again before opening it. Search includes all recognized apps with icons. Windows backdrop blur varies by system. The widget uses transparent layers, a reflective edge and motion that follows the Windows animation preference. Use Browse for portable programs and apps Windows does not list. Only choose apps and shortcuts you trust. To uninstall, quit FocusOS and remove it from Windows Installed apps. Local data stays in place.
 
