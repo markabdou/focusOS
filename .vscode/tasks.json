@@ -1,0 +1,49 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build server",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "backend/FocusOS.Api.csproj"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build React",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": [
+        "/d",
+        "/c",
+        "BuildUI.cmd"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build desktop",
+      "type": "process",
+      "dependsOn": "Build React",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "desktop/FocusOS.csproj"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Run tests",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "tests"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}

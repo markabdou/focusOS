@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API only (simulated launches)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build server",
+      "program": "${workspaceFolder}/backend/bin/Debug/net10.0-windows/FocusOS.Api.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Desktop preview (simulated launches)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build desktop",
+      "program": "${workspaceFolder}/desktop/bin/Debug/net10.0-windows/FocusOS.dll",
+      "args": [
+        "--preview"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Desktop (real launches)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build desktop",
+      "program": "${workspaceFolder}/desktop/bin/Debug/net10.0-windows/FocusOS.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}
