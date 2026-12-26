@@ -35,10 +35,21 @@ function label(action:Step) {
 }
 type Todo={id:string;text:string;done:boolean};
 type Choice=Step & {name:string; icon:string};
-type Prefs={startup:boolean;widget:boolean;preview:boolean;error?:string};
+type Prefs={startup:boolean;widget:boolean;drag:boolean;preview:boolean;error?:string};
 const send=(command:string)=>window.chrome?.webview.postMessage(command);
+function SymbolMark({name}:{name:string}){
+  const glyphs:Record<string,string>={
+    Study:"M2 5 Q7 3 12 6 Q17 3 22 5 V20 Q17 18 12 21 Q7 18 2 20 Z M12 6 V21",
+    Gaming:"M7 6 H17 Q20 6 21 11 L22 17 Q22 21 19 19 L15 15 H9 L5 19 Q2 21 2 17 L3 11 Q4 6 7 6 Z M6 11 H10 M8 9 V13 M16 12 h.3 M18 10 h.3",
+    Development:"M7 6 L1 12 7 18 M17 6 L23 12 17 18 M14 3 L10 21",
+    Power:"M12 2 V11 M6 5 A9 9 0 1 0 18 5",
+    Reset:"M3 10 A9 9 0 1 1 5 18 M3 4 V10 H9",
+    Mode:"M12 2 L23 8 12 14 1 8 Z M2 13 L12 19 22 13 M2 17 L12 23 22 17"
+  };
+  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={glyphs[name]??glyphs.Mode}/></svg>
+}
 function Dashboard() {
-  const [prefs,setPrefs]=useState<Prefs>({startup:false,widget:false,preview:false});
+  const [prefs,setPrefs]=useState<Prefs>({startup:false,widget:false,drag:false,preview:false});
   const [tasks,setTasks]=useState<Todo[]>([]);
   const [draft,setDraft]=useState("");
   const [renaming,rename]=useState("");
@@ -103,14 +114,20 @@ function Dashboard() {
   }
   const message=error && <p className="error" role="alert">{error}</p>;
   return <main>
-    <header><strong><span className="brand">◩</span> FocusOS</strong>
+    <svg className="tide" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="silk" x1="0" x2="1" y1="0" y2=".7">
+          <stop stopColor="#b0cedf" stopOpacity=".08"/><stop offset=".42" stopColor="#b2c8e1" stopOpacity=".55"/>
+          <stop offset=".65" stopColor="#cedef4" stopOpacity=".04"/><stop offset="1" stopColor="#c2bfda" stopOpacity=".6"/>
+        </linearGradient>
+      </defs>
+      {Array.from({length:54},(_,i)=><path key={i} d={`M-10 ${480+i*6} C360 ${180+i*13} 760 ${1030-i*5} 1210 ${184+i*7}`} stroke="url(#silk)" strokeWidth={i===0?1.6:.8} fill="none"/>)}
+    </svg>
+    <header><strong><span className="brand" aria-hidden="true"/>FocusOS</strong>
       <nav>{["Modes","Checklist"].map(name=><button key={name} aria-pressed={name===tab} onClick={()=>setTab(name)}>{name}{name==="Checklist"?"  "+tasks.filter(t=>!t.done).length:""}</button>)}</nav>
-      <button title="Quit FocusOS and remove the tray icon" onClick={()=>send("quit")}>Quit</button></header>
-    <aside>
-      <button id="widget" role="switch" aria-checked={prefs.widget} onClick={()=>send(prefs.widget?"widget-off":"widget-on")}>Desktop widget <i/></button>
-      <button id="startup" role="switch" disabled={prefs.preview} aria-checked={prefs.startup} onClick={()=>send(prefs.startup?"startup-off":"startup-on")}>Start with Windows <i/></button>
-      <span>{prefs.preview?"Preview · launches simulated":"Closing sends FocusOS to the system tray"}</span>
-    </aside>
+      <button className="power" aria-label="Quit FocusOS" title="Quit FocusOS" onClick={()=>send("quit")}><SymbolMark name="Power"/></button></header>
+    {prefs.preview && <p className="preview">Preview · Simulated launches</p>}
+    <div className="workspace">
     {tab==="Checklist"?<section className="checklist">
       <div className="eyebrow">{tasks.filter(t=>t.done).length} / {tasks.length} COMPLETE</div>
       <h1>Checklist</h1>
@@ -131,20 +148,19 @@ function Dashboard() {
       </div>)}
     </section>:<>
     <section className="intro">
-      <div><div className="eyebrow">01 &nbsp; / &nbsp; DASHBOARD</div>
-        <h1>Your modes</h1><p>Launch the apps and sites you need together.</p></div>
+      <h1>Your modes</h1>
       <button disabled={busy||!ready} className="primary" onClick={()=>open({name:"",accent:"lime",actions:[]})}>＋ New mode</button>
     </section>
     {!editor && message}
     {!ready && !error && <p>Loading your workspace…</p>}
-    {ready && modes.length===0 && <><h2>Start with a template</h2>
+    {ready && modes.length===0 && <><h2 className="templates">Start with a template</h2>
       <div className="grid">{examples.map(x=><article key={x.name} className={x.accent}>
-        <div className="badge">◈ &nbsp; TEMPLATE</div><h3>{x.name}</h3>
+        <div className="emblem"><SymbolMark name={x.name}/></div><h3>{x.name}</h3>
         <p>{new URL(x.site).hostname}</p>
-        <button onClick={()=>open({name:x.name,accent:x.accent,actions:[{kind:"web",target:x.site}]})}>Customize →</button>
+        <button onClick={()=>open({name:x.name,accent:x.accent,actions:[{kind:"web",target:x.site}]})}>Customize  →</button>
       </article>)}</div></>}
     <div className="grid">{modes.map(m=><article key={m.id} className={m.accent}>
-      <div className="badge">◈ &nbsp; {m.actions.length} {m.actions.length===1?"ACTION":"ACTIONS"}</div>
+      <div className="line"><div className="emblem"><SymbolMark name={m.name}/></div><small>{m.actions.length} {m.actions.length===1?"action":"actions"}</small></div>
       <h3>{m.name}</h3>
       <div className="pills">{m.actions.map(a=><span key={a.target} title={a.kind==="package"?label(a):a.target}>{label(a)}</span>)}</div>
       <div className="row"><button disabled={busy} className="launch" onClick={()=>start(m)}>▶ &nbsp; Launch</button>
@@ -153,6 +169,13 @@ function Dashboard() {
     {results.length>0 && <section className="results" aria-live="polite"><h2>Last launch</h2>
       {results.map(x=><div className="line" key={x.target}><span>{x.target.includes("|") && !x.target.startsWith("https:") ? x.target.split("|")[0] : x.target}</span><b>{x.status}</b></div>)}</section>}
     </>}
+    </div>
+    <aside aria-label="Desktop preferences">
+      <button id="widget" role="switch" aria-checked={prefs.widget} onClick={()=>send(prefs.widget?"widget-off":"widget-on")}>Desktop widget <i/></button>
+      <button id="drag" role="switch" disabled={!prefs.widget} aria-checked={prefs.drag} title="Drag the widget by its logo" onClick={()=>send(prefs.drag?"drag-off":"drag-on")}>Drag widget <i/></button>
+      <button id="reset" aria-label="Reset position" title="Reset position to top right" disabled={!prefs.widget} onClick={()=>send("reset-position")}><SymbolMark name="Reset"/></button>
+      <button id="startup" role="switch" disabled={prefs.preview} aria-checked={prefs.startup} onClick={()=>send(prefs.startup?"startup-off":"startup-on")}>Start with Windows <i/></button>
+    </aside>
     {editor && <div className="overlay">
       <form className={pick?"choosing":""} role="dialog" aria-modal="true" aria-label="Edit mode" onSubmit={e=>{e.preventDefault();if(!removing&&!pick)save(editor)}} onKeyDown={e=>{if(e.key==="Escape"&&!busy)pick?setPick(false):open(null)}}>
         <div className="line"><h2>{editor.id?"Edit mode":"Create a mode"}</h2>
