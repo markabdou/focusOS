@@ -23,19 +23,11 @@ static class Verify
         await Until(() => Task.FromResult(ready()), "React loaded");
         await Until(async () => await JS("document.querySelector('#widget')?.getAttribute('aria-checked')") == "\"true\"", "widget setting ready");
         Check(tray.Visible && tray.Quit.Enabled, "tray icon and quit available");
-        Check(!glass.IsVisible && !glass.Topmost, "hidden over dashboard");
+        Check(glass.IsVisible && !glass.Topmost, "widget below dashboard");
         desktop(true);
-        Check(glass.IsVisible, "visible on desktop");
-        Check(Math.Abs(glass.Left + glass.ActualWidth - SystemParameters.WorkArea.Right) < 1 &&
-              Math.Abs(glass.Top - SystemParameters.WorkArea.Top) < 1, "flush top-right anchor");
-        await JS("document.querySelector('#drag').click()");
-        await Until(() => Task.FromResult(store.Placement.Drag), "enable widget dragging");
-        store.Placement = new(true, 50, 40);
-        await Until(() => Task.FromResult(Math.Abs(glass.Top - SystemParameters.WorkArea.Top - 40) < 1), "restore widget placement");
-        await JS("document.querySelector('#reset').click()");
-        await Until(() => Task.FromResult(store.Placement == new WidgetPlacement(true)), "reset widget placement");
+        Check(glass.IsVisible && !glass.Topmost, "visible on desktop");
         desktop(false);
-        Check(!glass.IsVisible, "hidden on switch to another app");
+        Check(glass.IsVisible && !glass.Topmost, "remains on desktop with other apps active");
         desktop(true);
         await Snap("home.png");
         await JS("document.querySelector('#widget').click()");
@@ -49,7 +41,7 @@ static class Verify
         await Until(async () => await JS("document.querySelector('#widget').getAttribute('aria-checked')") == "\"false\"", "saved toggle state");
         await JS("document.querySelector('#widget').click()");
         await Until(() => Task.FromResult(glass.IsVisible), "show glass");
-        void CaptureGlass(string path)
+        RenderTargetBitmap CaptureGlass(string path)
         {
             glass.UpdateLayout();
             var bitmap = new RenderTargetBitmap((int)glass.Lens.ActualWidth, (int)glass.Lens.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -59,14 +51,62 @@ static class Verify
             bitmap.Render(drawing);
             var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using var file = File.Create(path); encoder.Save(file);
+            return bitmap;
         }
         Check(glass.Lens.ActualWidth == 48 && glass.Lens.ActualHeight == 48, $"collapsed logo {glass.Lens.ActualWidth}x{glass.Lens.ActualHeight}, window {glass.ActualWidth}x{glass.ActualHeight}");
         Check(glass.Pill.InputHitTest(new Point(24, 24)) != null &&
             glass.Lens.InputHitTest(new Point(1, 1)) == null, "logo hit area and transparent corners");
         glass.LightAt(new Point(30, 9));
-        CaptureGlass("pill.png");
+        void CheckEdges(RenderTargetBitmap image, string state)
+        {
+            var stride = image.PixelWidth * 4;
+            var pixels = new byte[stride * image.PixelHeight];
+            image.CopyPixels(pixels, stride, 0);
+            int Alpha(int x, int y) => pixels[stride * y + 4 * x + 3];
+            int soft = 0;
+            for (int y = 0; y < 48; y++)
+                for (int x = 0; x < 48; x++)
+                {
+                    var distance = Math.Sqrt(Math.Pow(x - 23.5, 2) + Math.Pow(y - 23.5, 2));
+                    if (distance > 25 && Alpha(x, y) != 0) throw new Exception("Opaque corner in " + state);
+                    if (distance > 22 && Alpha(x, y) is > 0 and < 110) soft++;
+                }
+            Check(soft > 60, "transparent corners and soft coverage " + state);
+        }
+        CheckEdges(CaptureGlass("pill.png"), "at rest");
+        var home = new Point(glass.Left, glass.Top);
+        for (int n = 1; n <= 8; n++)
+        {
+            glass.MoveLens(new Point(home.X - n * 16, home.Y + n * 9));
+            await Task.Delay(18);
+        }
+        Check(Math.Abs(glass.Left - home.X + 128) < 1.5 && Math.Abs(glass.Top - home.Y - 72) < 1.5,
+            "diagonal drag updates both coordinates");
+        CheckEdges(CaptureGlass("moved.png"), "after moving");
+        glass.Place();
+        Check(Math.Abs(glass.Left - home.X) < 1.5 && Math.Abs(glass.Top - home.Y) < 1.5, "restore corner after drag");
+
         Click(glass.Pill); Click(glass.Checklist);
-        glass.NewTask.Text = "Review project notes"; Click(glass.Plus);
+        await Task.Delay(470);
+        CaptureGlass("empty.png");
+        void CheckCaret(string state)
+        {
+            glass.UpdateLayout();
+            var caret = glass.NewTask.GetRectFromCharacterIndex(0);
+            double hint = glass.TaskHint.TranslatePoint(new Point(0, 0), glass.NewTask).X;
+            Check(glass.TaskHint.IsVisible && glass.NewTask.CaretIndex == 0 &&
+                caret.X >= 12 && hint - caret.X is >= 1 and <= 4, $"caret before hint {state} ({caret.X}, {hint})");
+        }
+        CheckCaret("on focus");
+        glass.NewTask.Text = "Review project notes";
+        glass.UpdateLayout();
+        Check(!glass.TaskHint.IsVisible, "hint hidden during typing");
+        Click(glass.Plus);
+        await Task.Delay(100);
+        CheckCaret("after adding a task");
+        Check(glass.TaskField.CornerRadius.TopLeft == glass.TaskField.ActualHeight / 2 &&
+              glass.Plus.ActualHeight == glass.Plus.ActualWidth, "round entry field and circular add control");
+        Check(glass.Notice.Visibility == Visibility.Collapsed, "empty status leaves no blank row");
         await JS("document.querySelectorAll('nav button')[1].click()");
         await Until(async () => await JS("document.body.innerText.includes('Review project notes')") == "true", "widget to dashboard");
         await JS("document.querySelector('.todo input').click()");

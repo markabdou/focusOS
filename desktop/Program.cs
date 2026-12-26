@@ -12,19 +12,16 @@ static class Desktop
 {
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-
     static void StyleCaption(Window window)
     {
         if (SystemParameters.HighContrast) return;
         var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-        // Keep native resizing, system menu and snap layouts. DWM colors use COLORREF.
         void Set(int attribute, int color) => DwmSetWindowAttribute(handle, attribute, ref color, sizeof(int));
-        Set(20, 1);          // immersive dark mode
-        Set(35, 0x191512);   // #121519
+        Set(20, 1);
+        Set(35, 0x191512);
         Set(36, 0xF9F7F5);
         Set(34, 0x37332F);
     }
-
     [STAThread]
     static int Main(string[] args)
     {

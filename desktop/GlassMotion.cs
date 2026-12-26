@@ -1,53 +1,47 @@
-using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Input;
 
 public partial class Glass
 {
-    [StructLayout(LayoutKind.Sequential)]
-    struct Accent { public int State, Flags, Tint, Animation; }
-    [StructLayout(LayoutKind.Sequential)]
-    struct Attribute { public int Name; public IntPtr Data; public nuint Size; }
-    [DllImport("user32.dll")] static extern int SetWindowCompositionAttribute(IntPtr window, ref Attribute attribute);
-    [DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
-    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
-    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr region);
-
-    IntPtr handle;
     bool expanded;
     static bool Motion => SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
-    void EnableGlass()
-    {
-        handle = new WindowInteropHelper(this).Handle;
-        if (SystemParameters.HighContrast) { Tint.Background = Brushes.Black; return; }
-        // Ask the compositor for backdrop blur. Keep the translucent WPF lens if unavailable.
-        var size = Marshal.SizeOf<Accent>();
-        var data = new Attribute { Name = 19, Data = Marshal.AllocHGlobal(size), Size = (nuint)size };
-        try
-        {
-            Marshal.StructureToPtr(new Accent { State = 3 }, data.Data, false);
-            if (SetWindowCompositionAttribute(handle, ref data) == 0) Tint.Background = Brush("#80000000");
-        }
-        catch (EntryPointNotFoundException) { Tint.Background = Brush("#80000000"); }
-        finally { Marshal.FreeHGlobal(data.Data); }
-        Shape();
-    }
+    Size lastSize;
+    double lastScale;
+
+    // Blend the entire surface once, including interaction states. A native region
+    // discards fractional pixel coverage, and window-wide blur paints the corners.
     void Shape()
     {
         double w = Lens.ActualWidth, h = Lens.ActualHeight;
         if (w <= 0 || h <= 0) return;
         if (!expanded && w <= 48 && h <= 48) Panel.Visibility = Visibility.Collapsed;
-        Mask.Rect = new Rect(0, 0, w, h);
-        if (handle == IntPtr.Zero || SystemParameters.HighContrast) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        int width = (int)Math.Round(w * dpi.DpiScaleX), height = (int)Math.Round(h * dpi.DpiScaleY);
-        int d = Math.Min(height, (int)Math.Round(56 * dpi.DpiScaleX));
-        int left = (int)Math.Round(Math.Max(0, ActualWidth - w) * dpi.DpiScaleX);
-        var region = CreateRoundRectRgn(left, 0, left + width + 1, height + 1, d, d);
-        if (region != IntPtr.Zero && SetWindowRgn(handle, region, true) == 0) DeleteObject(region);
+        var scale = VisualTreeHelper.GetDpi(Lens).DpiScaleX;
+        if (lastSize == new Size(w, h) && scale == lastScale) return;
+        lastSize = new Size(w, h);
+        lastScale = scale;
+        double radius = Math.Min(32, Math.Min(w, h) / 2);
+        var layers = new DrawingGroup();
+        using (var dc = layers.Open())
+        {
+            // Four inset contours soften the transition over 1.5 physical pixels.
+            // Alpha compositing gives cumulative coverage of 16%, 50%, 84%, 100%.
+            byte[] alpha = [41, 103, 173, 255];
+            for (int i = 0; i < alpha.Length; i++)
+            {
+                double inset = i * .5 / scale;
+                var bounds = new Rect(inset, inset, w - 2 * inset, h - 2 * inset);
+                var ink = new SolidColorBrush(Color.FromArgb(alpha[i], 255, 255, 255));
+                dc.DrawRoundedRectangle(ink, null, bounds, radius - inset, radius - inset);
+            }
+        }
+        var mask = new DrawingBrush(layers) {
+            ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, w, h),
+            ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, w, h)
+        };
+        mask.Freeze();
+        Lens.OpacityMask = mask;
     }
     static void To(DependencyObject target, DependencyProperty prop, double end, int ms, double? from = null)
     {
@@ -76,9 +70,13 @@ public partial class Glass
     internal void Collapse()
     {
         expanded = false;
+        To(Optics, OpacityProperty, 1, 240);
+        To(Shade, OpacityProperty, 0, 240);
         Pill.Focus();
         Panel.IsEnabled = false;
         To(Panel, OpacityProperty, 0, 110);
+        To(LogoOffset, TranslateTransform.XProperty, 0, 240);
+        To(LogoOffset, TranslateTransform.YProperty, 0, 240);
         To(Lens, WidthProperty, 48, 290);
         To(Lens, HeightProperty, 48, 290);
         if (!Motion) Panel.Visibility = Visibility.Collapsed;
@@ -87,8 +85,12 @@ public partial class Glass
     {
         if (expanded) { Collapse(); return; }
         expanded = true;
+        To(Optics, OpacityProperty, .42, 235);
+        To(Shade, OpacityProperty, 1, 235);
         Panel.IsEnabled = true;
         Panel.Visibility = Visibility.Visible;
+        To(LogoOffset, TranslateTransform.XProperty, -10, 240);
+        To(LogoOffset, TranslateTransform.YProperty, 9, 240);
         To(Lens, WidthProperty, 328, 300);
         To(Panel, OpacityProperty, 1, 360, 0);
         Refresh(); Activate();
