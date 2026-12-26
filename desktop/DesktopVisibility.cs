@@ -13,6 +13,9 @@ internal sealed class DesktopVisibility : IDisposable
     [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, ForegroundEvent callback, uint process, uint thread, uint flags);
     [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string? title);
+
     readonly Glass widget;
     readonly ForegroundEvent callback;
     readonly IntPtr hook;
@@ -44,7 +47,7 @@ internal sealed class DesktopVisibility : IDisposable
         if (hwnd == GetShellWindow()) return true;
         var name = new StringBuilder(64);
         GetClassName(hwnd, name, name.Capacity);
-        return name.ToString() is "Progman" or "WorkerW";
+        return name.ToString() == "WorkerW" && FindWindowEx(hwnd, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero;
     }
 
     internal void Update()

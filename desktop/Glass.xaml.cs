@@ -10,7 +10,43 @@ public partial class Glass : Window
 {
     readonly ModeStore store;
     readonly HttpClient client;
-    bool checklist, busy;
+    bool checklist, busy, moving;
+    WidgetPlacement placement = new();
+    Point? press;
+    Point origin;
+    Point ScreenPoint(MouseEventArgs e)
+    {
+        var p = PointToScreen(e.GetPosition(this));
+        var dpi = VisualTreeHelper.GetDpi(this);
+        return new(p.X / dpi.DpiScaleX, p.Y / dpi.DpiScaleY);
+    }
+    void Track(object sender, MouseEventArgs e)
+    {
+        if (press is not Point start || e.LeftButton != MouseButtonState.Pressed) return;
+        var delta = ScreenPoint(e) - start;
+        if (!moving && Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        moving = true;
+        var area = SystemParameters.WorkArea;
+        Left = Math.Clamp(origin.X + delta.X, area.Left + Lens.ActualWidth - ActualWidth, area.Right - ActualWidth);
+        Top = Math.Clamp(origin.Y + delta.Y, area.Top, Math.Max(area.Top, area.Bottom - ActualHeight));
+        e.Handled = true;
+    }
+    void FinishDrag(object sender, MouseButtonEventArgs e)
+    {
+        press = null;
+        ScaleLogo(1.1);
+        if (!moving) return;
+        moving = false;
+        e.Handled = true;
+        Pill.ReleaseMouseCapture();
+        var area = SystemParameters.WorkArea;
+        try
+        {
+            store.Placement = new(true, (int)Math.Round(area.Right - Left - ActualWidth), (int)Math.Round(Top - area.Top));
+        }
+        catch (Exception ex) { Notice.Text = ex.Message; Place(); }
+    }
     public Glass(ModeStore store, HttpClient client, Action dashboard)
     {
         this.store = store; this.client = client;
@@ -23,16 +59,30 @@ public partial class Glass : Window
         DpiChanged += (_, _) => Dispatcher.InvokeAsync(() => { Shape(); Place(); });
         Pill.MouseEnter += (_, _) => ScaleLogo(1.1);
         Pill.MouseLeave += (_, _) => ScaleLogo(1);
-        Pill.PreviewMouseLeftButtonDown += (_, _) => ScaleLogo(.88);
-        Pill.PreviewMouseLeftButtonUp += (_, _) => ScaleLogo(1.1);
+        Pill.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            ScaleLogo(.88);
+            if (!placement.Drag) return;
+            press = ScreenPoint(e);
+            origin = new(Left, Top);
+        };
+        Pill.PreviewMouseMove += Track;
+        Pill.PreviewMouseLeftButtonUp += FinishDrag;
+        Pill.LostMouseCapture += (_, _) =>
+        {
+            press = null;
+            if (moving) { moving = false; Place(); }
+        };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Collapse(); };
         Refresh();
     }
     internal void Place()
     {
         var area = SystemParameters.WorkArea;
-        Left = area.Right - ActualWidth - 12;
-        Top = area.Top + 42;
+        if (moving) return;
+        // The transparent host may be wider than the visible circular lens.
+        Left = area.Right - ActualWidth - Math.Clamp(placement.Right, 0, Math.Max(0, area.Width - Lens.ActualWidth));
+        Top = area.Top + Math.Clamp(placement.Top, 0, Math.Max(0, area.Height - ActualHeight));
         Scroll.MaxHeight = Math.Clamp(area.Height - 302, 80, 326);
     }
     void Switch(object sender, RoutedEventArgs e)
@@ -54,6 +104,9 @@ public partial class Glass : Window
     static SolidColorBrush Brush(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
     internal void Refresh()
     {
+        placement = store.Placement;
+        Pill.ToolTip = placement.Drag ? "Click to toggle or drag to move" : "Open or collapse widget";
+        if (IsVisible) Place();
         var tasks = store.Tasks();
         Counter.Text = tasks.Count == 0 ? "" : $"{tasks.Count(t => t.Done)}/{tasks.Count}";
         if (Panel.Visibility != Visibility.Visible) return;

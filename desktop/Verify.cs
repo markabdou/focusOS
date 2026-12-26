@@ -26,6 +26,14 @@ static class Verify
         Check(!glass.IsVisible && !glass.Topmost, "hidden over dashboard");
         desktop(true);
         Check(glass.IsVisible, "visible on desktop");
+        Check(Math.Abs(glass.Left + glass.ActualWidth - SystemParameters.WorkArea.Right) < 1 &&
+              Math.Abs(glass.Top - SystemParameters.WorkArea.Top) < 1, "flush top-right anchor");
+        await JS("document.querySelector('#drag').click()");
+        await Until(() => Task.FromResult(store.Placement.Drag), "enable widget dragging");
+        store.Placement = new(true, 50, 40);
+        await Until(() => Task.FromResult(Math.Abs(glass.Top - SystemParameters.WorkArea.Top - 40) < 1), "restore widget placement");
+        await JS("document.querySelector('#reset').click()");
+        await Until(() => Task.FromResult(store.Placement == new WidgetPlacement(true)), "reset widget placement");
         desktop(false);
         Check(!glass.IsVisible, "hidden on switch to another app");
         desktop(true);
