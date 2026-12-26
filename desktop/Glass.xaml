@@ -1,0 +1,94 @@
+<Window x:Class="Glass" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="FocusOS widget" ShowInTaskbar="False" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Topmost="False" ShowActivated="False" SizeToContent="WidthAndHeight" FontFamily="Segoe UI" FontSize="14" Foreground="White" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+<Window.Resources>
+ <LinearGradientBrush x:Key="Rim" StartPoint="0,0" EndPoint=".78,1">
+  <GradientStop Color="#EEFFFFFF"/><GradientStop Offset=".27" Color="#57FFFFFF"/>
+  <GradientStop Offset=".55" Color="#24FFFFFF"/><GradientStop Offset=".88" Color="#61FFFFFF"/><GradientStop Offset="1" Color="#E0FFFFFF"/>
+ </LinearGradientBrush>
+ <DropShadowEffect x:Key="Ink" ShadowDepth="1" BlurRadius="3" Opacity=".48"/>
+ <Style TargetType="Button">
+  <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="Transparent"/>
+  <Setter Property="Padding" Value="12,8"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Grid>
+     <Border CornerRadius="30" Background="{TemplateBinding Background}"/>
+     <Border CornerRadius="30" Name="wash" Background="White" Opacity="0"/>
+     <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="wash" Property="Opacity" Value=".13"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="wash" Property="Opacity" Value=".24"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="wash" Property="Opacity" Value=".1"/></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="CheckBox">
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+   <Border Background="Transparent" CornerRadius="20" Name="row" Padding="10,9">
+    <DockPanel Effect="{StaticResource Ink}">
+     <Grid Width="19" Height="19" Margin="0,0,11,0" VerticalAlignment="Top">
+      <Ellipse Name="ring" Stroke="#DFFFFFFF" StrokeThickness="1.3" Fill="#11000000"/>
+      <Path Name="tick" Visibility="Hidden" Stroke="#252525" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M5,10 L8,13 14,6"/>
+     </Grid><ContentPresenter VerticalAlignment="Center"/>
+    </DockPanel>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="ring" Property="Fill" Value="#EAFFFFFF"/><Setter TargetName="tick" Property="Visibility" Value="Visible"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#18FFFFFF"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="row" Property="Background" Value="#18FFFFFF"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+</Window.Resources>
+<Grid Name="Lens" HorizontalAlignment="Right" VerticalAlignment="Top" Width="48" Height="48" MouseMove="Glide" MouseLeave="Rest">
+ <Grid.Clip><RectangleGeometry x:Name="Mask" Rect="0,0,48,48" RadiusX="28" RadiusY="28"/></Grid.Clip>
+ <Border Name="Tint" Background="#74000000" CornerRadius="28"/>
+ <Rectangle IsHitTestVisible="False">
+  <Rectangle.Fill><LinearGradientBrush StartPoint=".06,0" EndPoint=".34,1">
+   <GradientStop Color="#2CFFFFFF"/><GradientStop Color="#0CFFFFFF" Offset=".18"/><GradientStop Color="#06FFFFFF" Offset=".43"/>
+   <GradientStop Color="#17000000" Offset=".82"/><GradientStop Color="#22FFFFFF" Offset="1"/>
+  </LinearGradientBrush></Rectangle.Fill>
+ </Rectangle>
+ <Rectangle IsHitTestVisible="False">
+  <Rectangle.Fill><RadialGradientBrush x:Name="Shine" Center=".18,0" GradientOrigin=".18,0" RadiusX=".48" RadiusY=".88">
+   <GradientStop Color="#29FFFFFF"/><GradientStop Color="#00FFFFFF" Offset="1"/>
+  </RadialGradientBrush></Rectangle.Fill>
+ </Rectangle>
+ <Rectangle RadiusX="28" RadiusY="28" StrokeThickness="1.25" Stroke="{StaticResource Rim}" IsHitTestVisible="False"/>
+ <StackPanel Name="Panel" Visibility="Collapsed" Width="300" Margin="14,10,14,10" VerticalAlignment="Top" HorizontalAlignment="Right">
+   <Border CornerRadius="24" Padding="3" Background="#29000000" BorderThickness="1" BorderBrush="#2EFFFFFF" Margin="0,0,48,10">
+    <Grid Height="34">
+     <Border HorizontalAlignment="Left" Width="122" Background="#35FFFFFF" BorderThickness="1" CornerRadius="18" BorderBrush="{StaticResource Rim}">
+      <Border.RenderTransform><TranslateTransform x:Name="Slider"/></Border.RenderTransform>
+     </Border>
+     <UniformGrid Columns="2"><Button Name="Modes" Click="Switch" Padding="4">Modes</Button><Button Name="Checklist" Click="Switch" Padding="4"><StackPanel Orientation="Horizontal"><TextBlock Text="Checklist"/><TextBlock Name="Counter" Margin="6,0,0,0" FontSize="11" VerticalAlignment="Center" Opacity=".85"/></StackPanel></Button></UniformGrid>
+    </Grid>
+   </Border>
+   <StackPanel Name="Page">
+    <StackPanel.RenderTransform><TranslateTransform x:Name="Slide"/></StackPanel.RenderTransform>
+    <DockPanel Name="Input" Margin="0,1,0,6">
+     <Button Name="Plus" Width="36" Height="36" Background="#2CFFFFFF" DockPanel.Dock="Right" Click="Add" Padding="0" Margin="7,0,0,0" ToolTip="Add task"><Path Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1 7 H13 M7 1 V13"/></Button>
+     <Border CornerRadius="19" Background="#2F000000" BorderThickness="1" BorderBrush="#44FFFFFF">
+      <Grid>
+       <TextBlock Text="Add a task" Foreground="#DCFFFFFF" VerticalAlignment="Center" Margin="14,0" Effect="{StaticResource Ink}">
+        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=NewTask}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+       </TextBlock>
+       <TextBox Name="NewTask" Background="Transparent" Foreground="White" BorderThickness="0" VerticalContentAlignment="Center" CaretBrush="White" MaxLength="180" Padding="12,0" KeyDown="AddKey" ToolTip="Add a task and press Enter"><TextBox.Template><ControlTemplate TargetType="TextBox"><ScrollViewer x:Name="PART_ContentHost" Margin="12,0" VerticalAlignment="Center"/></ControlTemplate></TextBox.Template></TextBox>
+      </Grid>
+     </Border>
+    </DockPanel>
+    <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" MaxHeight="300" PanningMode="VerticalOnly"><StackPanel Name="Rows"/></ScrollViewer>
+    <TextBlock Name="Notice" FontSize="12" Margin="9,3" TextWrapping="Wrap" Effect="{StaticResource Ink}"/>
+   </StackPanel>
+   <Border Height="1" Background="#34FFFFFF" Margin="7,4,7,6"/>
+   <DockPanel><Button Click="Quit" DockPanel.Dock="Right" FontSize="13">Quit</Button><Button Name="Open" HorizontalContentAlignment="Left" FontSize="13">Dashboard</Button></DockPanel>
+ </StackPanel>
+ <Button Name="Pill" Click="Toggle" Width="48" Height="48" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top" HorizontalContentAlignment="Center" AutomationProperties.Name="Toggle FocusOS widget" ToolTip="Open or collapse widget">
+  <Grid Width="24" Height="24" RenderTransformOrigin=".5,.5">
+   <Grid.RenderTransform><ScaleTransform x:Name="Pulse"/></Grid.RenderTransform>
+   <Path Fill="White" Data="M4,2 H20 Q22,2 22,4 V20 Q22,22 20,22 H4 Q2,22 2,20 V4 Q2,2 4,2 Z M6,18 H18 V6 Z"/>
+  </Grid>
+ </Button>
+</Grid>
+</Window>
