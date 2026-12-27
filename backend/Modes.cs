@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace FocusOS;
 
@@ -60,41 +61,117 @@ public class PreviewLauncher : ILauncher
 
 public class WindowsLauncher : ILauncher
 {
+    static string OpenApp(string path)
+    {
+        if (!Draft.LocalApp(path)) return "File missing";
+        var start = new ProcessStartInfo(path)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(path)!
+        };
+        // Steam's UI can belong to steamwebhelper or be completely hidden.
+        // Ask the selected client to activate its main window in either state.
+        var name = Path.GetFileName(path);
+        if (name.Equals("steam.exe", StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add("steam://open/main");
+        else if (AppWindows.IsDiscord(path))
+        {
+            // Let Discord handle its own single-instance and tray lifecycle.
+            // Its registered Windows launcher accepts the URL via --url --.
+            var rootLauncher = Path.GetFileName(Path.GetDirectoryName(path))!;
+            if (rootLauncher.Equals("Discord", StringComparison.OrdinalIgnoreCase))
+            {
+                start.ArgumentList.Add("--url");
+                start.ArgumentList.Add("--");
+                start.ArgumentList.Add("discord://-/");
+            }
+            using var request = Process.Start(start);
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                Thread.Sleep(150);
+                if (AppWindows.Restore(path) is string status) return status;
+            }
+            return "Discord open requested";
+        }
+        else
+        {
+            if (AppWindows.Restore(path) is string result) return result;
+            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path));
+            bool running = false;
+            using var current = Process.GetCurrentProcess();
+            try
+            {
+                foreach (var p in processes)
+                {
+                    try
+                    {
+                        if (p.SessionId != current.SessionId ||
+                            !String.Equals(p.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase)) continue;
+                        running = true;
+                        break;
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                    { /* Process exited or cannot be inspected. */ }
+                }
+            }
+            finally { foreach (var p in processes) p.Dispose(); }
+
+            // Only re-activate known single-instance clients with no visible window.
+            if (running && name.ToLowerInvariant() is not ("discord.exe" or "spotify.exe" or "slack.exe" or "telegram.exe" or "signal.exe"))
+                return "Already running";
+        }
+        using var opened = Process.Start(start);
+        return start.ArgumentList.Count > 0 ? "Steam window requested" : "Launch requested";
+    }
+
+    static string? ActivateShortcut(string link)
+    {
+        object? shell = null, shortcut = null;
+        try
+        {
+            shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!);
+            shortcut = ((dynamic)shell!).CreateShortcut(link);
+            string target = ((dynamic)shortcut).TargetPath;
+            string args = ((dynamic)shortcut).Arguments.Trim();
+            if (Draft.LocalApp(target) && Path.GetFileName(target).Equals("steam.exe", StringComparison.OrdinalIgnoreCase)
+                && (args.Length == 0 || args.Equals("-silent", StringComparison.OrdinalIgnoreCase))) return OpenApp(target);
+            if (!Draft.LocalApp(target)) return null;
+            if (AppWindows.IsDiscord(target)) return OpenApp(target);
+            string? child = null;
+            if (Path.GetFileName(target).Equals("Update.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 2 || !parts[0].Equals("--processStart", StringComparison.OrdinalIgnoreCase)) return null;
+                child = parts[1].Trim('"');
+                if (Path.GetFileName(child) != child || !child.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+            }
+            return AppWindows.Restore(target, updaterChild: child);
+        }
+        catch (COMException) { /* Fall back to the original Start menu link. */ }
+        finally
+        {
+            if (shortcut != null) Marshal.ReleaseComObject(shortcut);
+            if (shell != null) Marshal.ReleaseComObject(shell);
+        }
+        return null;
+    }
+
     public Outcome Run(Step action)
     {
         try
         {
-            if (action.Kind == "app")
-            {
-                if (!Draft.LocalApp(action.Target)) return new(action.Target, "File missing");
-                var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(action.Target));
-                try
-                {
-                    foreach (var p in processes)
-                    {
-                        try
-                        {
-                            if (string.Equals(p.MainModule?.FileName, action.Target, StringComparison.OrdinalIgnoreCase))
-                                return new(action.Target, "Already running");
-                        }
-                        catch (Exception) { /* Some processes cannot be inspected. */ }
-                    }
-                }
-                finally { foreach (var p in processes) p.Dispose(); }
-                using var opened = Process.Start(new ProcessStartInfo(action.Target)
-                {
-                    UseShellExecute = false,
-                    WorkingDirectory = Path.GetDirectoryName(action.Target)!
-                });
-            }
+            if (action.Kind == "app") return new(action.Target, OpenApp(action.Target));
             else if (action.Kind == "package")
             {
                 var path = PackagedApps.Resolve(action.Target);
                 if (path == null) return new(action.Target, "App missing");
+                if (AppWindows.Restore(appId: action.Target.Split('|')[1]) is string status)
+                    return new(action.Target, status);
                 using var package = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }
             else if (action.Kind == "shortcut" && Installed.IsMenuLink(action.Target))
             {
+                if (ActivateShortcut(action.Target) is string status) return new(action.Target, status);
                 using var shortcut = Process.Start(new ProcessStartInfo(action.Target) { UseShellExecute = true });
             }
             else if (action.Kind == "web" && Uri.TryCreate(action.Target, UriKind.Absolute, out var url)
