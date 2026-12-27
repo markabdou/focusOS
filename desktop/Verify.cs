@@ -30,6 +30,11 @@ static class Verify
         Check(glass.IsVisible && !glass.Topmost, "remains on desktop with other apps active");
         desktop(true);
         await Snap("home.png");
+        await JS("document.querySelector('main').style.minHeight='180vh';window.scrollTo(0,100)");
+        await Task.Delay(200);
+        Check(await JS("window.scrollY>0 && (matchMedia('(forced-colors: active)').matches || getComputedStyle(document.documentElement,'::-webkit-scrollbar-thumb').borderLeftWidth==='4px')") == "true", "dashboard scrolls with slim thumb or system contrast");
+        await Snap("scroll.png");
+        await JS("document.querySelector('main').style.minHeight='';window.scrollTo(0,0)");
         await JS("document.querySelector('#widget').click()");
         await Until(() => Task.FromResult(!glass.IsVisible), "hide glass");
         desktop(false); desktop(true);
