@@ -1,10 +1,10 @@
-# FocusOS 0.5.4
+# FocusOS 0.5.9
 
 Create a local Windows workspace mode, add applications and HTTPS websites, then start them together. The UI uses React and TypeScript in a WebView2 window. The C# backend starts with the desktop app, binds to an ephemeral loopback port and stores modes in Windows SQLite.
 
 ## Install on Windows x64
 
-Quit any running copy from the system tray, then run FocusOS-0.5.4-Setup.exe for a per-user installation. Setup adds a Start menu entry, offers a desktop shortcut and leaves automatic startup optional. The installer includes the built React UI. It requires WebView2 and the .NET 10 Desktop and ASP.NET Core runtimes. The existing .NET SDK used for the source version includes those runtimes.
+Quit any running copy from the system tray, then run FocusOS-0.5.9-Setup.exe for a per-user installation. Setup adds a Start menu entry, offers a desktop shortcut and leaves automatic startup optional. The installer includes the built React UI. It requires WebView2 and the .NET 10 Desktop and ASP.NET Core runtimes. The existing .NET SDK used for the source version includes those runtimes.
 
 Use Desktop widget to show the translucent top-right control. The widget sits in the upper-right corner of the primary desktop, behind other windows. Enable **Drag widget** to move it by its logo. Turn dragging off to lock the saved position or use **Reset position** to return to the corner. Click the round logo to expand **Modes** or **Checklist**. Type a task and press Enter or click the plus button to add it. Closing the dashboard keeps FocusOS in the system tray even with the widget disabled. Click the tray icon to reopen the dashboard or right-click and choose Quit FocusOS to exit. With Start with Windows enabled, the app starts at sign-in and shows only the widget if enabled. Tasks and widget visibility share the existing local SQLite database. Use the dashboard to edit, reorder or remove tasks.
 
@@ -14,7 +14,7 @@ Application checks Windows AppsFolder packages (including ChatGPT), Start menu s
 
 On Windows x64, install the .NET 10 SDK, WebView2 Runtime and Node.js 22.12+ with npm. Start.cmd can also use Visual Studio 2026 Community's bundled npm. Open Start.cmd to install missing frontend dependencies, build React and run the desktop app. The first install needs the npm registry. WebView2 SDK references use the installed Visual Studio copy if present, otherwise the project restores Microsoft.Web.WebView2 from NuGet.
 
-Pick a template or choose New mode. Select trusted local executables and add HTTPS addresses. Save, review the mode and click Launch. Applications run as the current user, with no added arguments. Websites open in the default browser. The launcher skips already running applications when the process path is readable. Launch requested means Windows accepted the request. It does not confirm that the application finished starting.
+Pick a template or choose New mode. Select trusted local executables and add HTTPS addresses. Save, review the mode and click Launch. Applications run as the current Windows user. Websites open in the default browser. FocusOS looks for existing windows before launching another copy. It can restore minimized apps, including Start menu and packaged apps. Windows controls which window receives focus. Steam and Discord use their own activation commands. FocusOS checks whether the Discord window responds to Windows messages and leaves hidden windows to Discord. Launch requested means Windows accepted the request. It does not confirm that the application finished starting.
 
 ## Debugging
 
