@@ -1,0 +1,15 @@
+/* Keep a 12px drag target around the 4px glass thumb. */
+@media (forced-colors: none) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-thumb {
+    min-height: 36px;
+    border: 4px solid transparent;
+    border-radius: 999px;
+    background: rgb(224 235 249 / 42%) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgb(235 243 255 / 68%); }
+  ::-webkit-scrollbar-thumb:active { background-color: rgb(246 250 255 / 85%); }
+  form::-webkit-scrollbar-track { margin-block: 18px; }
+}
