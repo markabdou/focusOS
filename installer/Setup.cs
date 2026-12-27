@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using Special = System.Environment.SpecialFolder;
 
 [assembly: AssemblyTitle("FocusOS Setup")]
-[assembly: AssemblyVersion("0.5.4.0")]
+[assembly: AssemblyVersion("0.5.9.0")]
 sealed class Setup : Form
 {
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\FocusOS";
@@ -64,7 +64,7 @@ sealed class Setup : Form
         {
             key.SetValue("DisplayName", "FocusOS");
             key.SetValue("Publisher", "FocusOS");
-            key.SetValue("DisplayVersion", "0.5.4");
+            key.SetValue("DisplayVersion", "0.5.9");
             key.SetValue("InstallLocation", Root);
             key.SetValue("DisplayIcon", Exe + ",0");
             key.SetValue("UninstallString", Quote(Manager) + " /uninstall");
